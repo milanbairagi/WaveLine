@@ -222,3 +222,6 @@ node_modules
 dist
 dist-ssr
 *.local
+
+# Static files
+staticfiles/
