@@ -5,9 +5,14 @@ from accounts.models import User
 
 
 class ParticipantsSerializer(serializers.ModelSerializer):
+    is_online = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ["id", "username"]
+        fields = ["id", "username", "is_online", "last_seen"]
+
+    def get_is_online(self, obj):
+        return obj.presence_connections.exists()
 
 
 class ChatSerializer(serializers.ModelSerializer):

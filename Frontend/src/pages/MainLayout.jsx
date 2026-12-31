@@ -33,6 +33,9 @@ const MainLayout = () => {
     seenMessageIds,
     setSeenMessageIds,
     sendSeenMessageFlag,
+    presence,
+    typingUsers,
+    sendTypingStatus,
   } = useWebSocket(`${socketURL}/chats/message/`);
   
   // Chats Lists
@@ -244,7 +247,7 @@ const MainLayout = () => {
         <aside
           className={`w-full sm:w-80 ${chatId ? "hidden sm:block" : "block"} border-r border-neutral-bg-300 dark:border-dark-bg-300 bg-neutral-bg-50 dark:bg-dark-bg-100 overflow-y-auto`}
         >
-          <ChatList chats={chats} loading={loadingChats} />
+          <ChatList chats={chats} loading={loadingChats} presence={presence} />
         </aside>
 
         {/* Chat Area */}
@@ -266,7 +269,7 @@ const MainLayout = () => {
               </div>
             </div>
           ) : (
-            <ChatMessages chatId={chatId} sendMessage={sendMessage} isConnected={isConnected} wsMessages={wsCurrentChatMessages} clearWsMessage={clearWsCurrentChatMessages} seenMessageIds={seenMessageIds} setSeenMessageIds={setSeenMessageIds} sendSeenMessageFlag={sendSeenMessageFlag} />
+            <ChatMessages chatId={chatId} sendMessage={sendMessage} isConnected={isConnected} wsMessages={wsCurrentChatMessages} clearWsMessage={clearWsCurrentChatMessages} seenMessageIds={seenMessageIds} setSeenMessageIds={setSeenMessageIds} sendSeenMessageFlag={sendSeenMessageFlag} presence={presence} typingUsers={typingUsers} sendTypingStatus={sendTypingStatus} />
           )}
         </main>
       </div>
