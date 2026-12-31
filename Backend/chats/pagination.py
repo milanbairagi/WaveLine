@@ -2,7 +2,7 @@ from rest_framework.pagination import CursorPagination
 from rest_framework.response import Response
 
 class MessageCursorPagination(CursorPagination):
-    page_size = 5
+    page_size = 10
     ordering = "-timestamp"  # Order by timestamp descending, then by pk descending to ensure uniqueness
 
     def get_paginated_response(self, data):
