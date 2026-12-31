@@ -91,15 +91,12 @@ export const useWebRTC = (socketRef, isConnected) => {
 
     const peer = new RTCPeerConnection(ICE_SERVERS);
     peer.ontrack = (event) => {
-      let stream = event.streams?.[0];
-      if (!stream) {
-        stream = remoteStreamRef.current ?? new MediaStream();
-        if (!stream.getTracks().includes(event.track)) {
-          stream.addTrack(event.track);
-        }
+      const stream = remoteStreamRef.current ?? new MediaStream();
+      if (!stream.getTracks().some((track) => track.id === event.track.id)) {
+        stream.addTrack(event.track);
       }
       remoteStreamRef.current = stream;
-      setRemoteStream(stream);
+      setRemoteStream(new MediaStream(stream.getTracks()));
     };
     peer.onicecandidate = (event) => {
       if (event.candidate && activeChatIdRef.current !== null) {
@@ -129,11 +126,31 @@ export const useWebRTC = (socketRef, isConnected) => {
     const stream = await navigator.mediaDevices.getUserMedia(
       getMediaConstraints(mediaType),
     );
+    if (mediaType === "video" && stream.getVideoTracks().length === 0) {
+      stream.getTracks().forEach((track) => track.stop());
+      throw new Error("The camera did not provide a video track.");
+    }
+
     localStreamRef.current = stream;
     setLocalStream(stream);
     setIsMuted(false);
     setIsCameraEnabled(mediaType === "video");
-    stream.getTracks().forEach((track) => peer.addTrack(track, stream));
+    stream.getTracks().forEach((track) => {
+      peer.addTrack(track, stream);
+      const transceiver = peer
+        .getTransceivers()
+        .find((item) => item.sender.track?.id === track.id);
+
+      if (!transceiver) {
+        throw new Error(`Failed to negotiate the local ${track.kind} track.`);
+      }
+      if (
+        transceiver.direction === "recvonly" ||
+        transceiver.direction === "inactive"
+      ) {
+        transceiver.direction = "sendrecv";
+      }
+    });
     return stream;
   }, []);
 
@@ -325,8 +342,8 @@ export const useWebRTC = (socketRef, isConnected) => {
 
     try {
       const peer = ensurePeerConnection();
-      await addLocalMedia(peer, offer.mediaType);
       await peer.setRemoteDescription(offer.sdp);
+      await addLocalMedia(peer, offer.mediaType);
       await flushPendingCandidates(peer);
       const answer = await peer.createAnswer();
       await peer.setLocalDescription(answer);
