@@ -4,7 +4,11 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .serializers import UserSerializer, CustomTokenObtainPairSerializer
+from .serializers import (
+    UserSerializer,
+    ProfileSerializer,
+    CustomTokenObtainPairSerializer,
+)
 from .models import User
 
 
@@ -36,10 +40,10 @@ class CustomTokenObtainPairView(TokenObtainPairView):
     permission_classes = [AllowAny]
 
 
-class RetrieveCurrentUserView(generics.RetrieveAPIView):
+class RetrieveCurrentUserView(generics.RetrieveUpdateAPIView):
     queryset = User.objects.all()
-    serializer_class = UserSerializer
+    serializer_class = ProfileSerializer
     permission_classes = [IsAuthenticated,]
-    
+
     def get_object(self):
         return self.request.user

@@ -5,6 +5,7 @@ import MainLayout from "./pages/MainLayout";
 import ChatMessages from "./components/ChatMessages";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import Profile from "./pages/Profile";
 import { UserProvider } from "./context/userContext";
 import ProtectedRoute from "./ProtectedRoute";
 import api from "./api";
@@ -30,6 +31,10 @@ let router = createBrowserRouter([
       {
         path: "/chat/:chatId",
         element: <MainLayout />,
+      },
+      {
+        path: "/profile",
+        element: <Profile />,
       },
     ],
   },

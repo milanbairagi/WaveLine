@@ -11,7 +11,7 @@ import SearchListDropDown from "../components/SearchListDropDown";
 import ThemeToggleButton from "../components/buttons/ThemeToggleButton";
 import ClickAwayListener from "../components/common/ClickAwayListener";
 import api from "../api";
-import { IoPersonOutline } from "react-icons/io5";
+import { IoPersonOutline, IoPersonCircleOutline } from "react-icons/io5";
 import logoWithName from "../assets/logowithname.png";
 import Logo from "../assets/Logo.svg?react";
 
@@ -44,6 +44,7 @@ const MainLayout = () => {
 
   // Chats dropdown when clicking on New Chat button
   const [searchDropDownOn, setSearchDropDownOn] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [searchedUser, setSearchedUser] = useState([]);
 
@@ -229,7 +230,34 @@ const MainLayout = () => {
               <NewChatButton
                 handleClick={() => setSearchDropDownOn(!searchDropDownOn)}
               />
-              <Logout />
+              <ClickAwayListener onClickAway={() => setProfileMenuOpen(false)}>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setProfileMenuOpen((open) => !open)}
+                    aria-label="Open profile menu"
+                    aria-expanded={profileMenuOpen}
+                    className="flex items-center justify-center rounded-xl border border-neutral-bg-300 bg-neutral-bg-200 p-2 text-text-primary transition-colors hover:bg-neutral-bg-300 dark:border-dark-bg-300 dark:bg-dark-bg-200 dark:text-dark-text-primary dark:hover:bg-dark-bg-300"
+                  >
+                    <IoPersonCircleOutline className="h-6 w-6" />
+                  </button>
+                  {profileMenuOpen && (
+                    <div className="absolute right-0 top-full z-20 mt-2 w-44 overflow-hidden rounded-xl border border-neutral-bg-300 bg-neutral-bg-50 py-1 shadow-lg dark:border-dark-bg-300 dark:bg-dark-bg-100">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          navigate("/profile");
+                        }}
+                        className="w-full px-4 py-2 text-left text-sm text-text-primary hover:bg-neutral-bg-100 dark:text-dark-text-primary dark:hover:bg-dark-bg-200"
+                      >
+                        Profile
+                      </button>
+                      <Logout />
+                    </div>
+                  )}
+                </div>
+              </ClickAwayListener>
               <ThemeToggleButton />
             </div>
           </div>
