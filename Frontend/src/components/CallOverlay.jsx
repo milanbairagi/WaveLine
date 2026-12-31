@@ -1,5 +1,17 @@
-import { useEffect, useRef } from "react";
-import { IoCall, IoMic, IoMicOff, IoVideocam, IoVideocamOff } from "react-icons/io5";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  IoCall,
+  IoMic,
+  IoMicOff,
+  IoVideocam,
+  IoVideocamOff,
+} from "react-icons/io5";
 
 const CallOverlay = ({
   incomingOffer,
@@ -21,21 +33,118 @@ const CallOverlay = ({
   const remoteVideoRef = useRef(null);
   const remoteAudioRef = useRef(null);
   const localVideoRef = useRef(null);
+  const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false);
+  const [videoPlaying, setVideoPlaying] = useState({
+    remote: false,
+    local: false,
+  });
+  const hasRemoteVideo = remoteStream?.getVideoTracks().some(
+    (track) => track.readyState === "live",
+  );
+  const hasLocalVideo = localStream?.getVideoTracks().some(
+    (track) => track.readyState === "live",
+  );
+
+  useLayoutEffect(() => {
+    const remoteVideo = remoteVideoRef.current;
+    const localVideo = localVideoRef.current;
+    if (remoteVideo) {
+      remoteVideo.srcObject = remoteStream;
+    }
+    if (localVideo) {
+      localVideo.srcObject = localStream;
+    }
+
+    const playVideo = async (video, stream) => {
+      if (!stream) {
+        return true;
+      }
+      if (!video) {
+        return false;
+      }
+      try {
+        if (video.srcObject !== stream) {
+          video.srcObject = stream;
+        }
+        await video.play();
+        return true;
+      } catch (error) {
+        if (error?.name !== "NotAllowedError") {
+          console.error("Could not play call video:", error);
+        }
+        return false;
+      }
+    };
+
+    Promise.all([
+      playVideo(remoteVideo, remoteStream),
+      playVideo(localVideo, localStream),
+    ]).then(([remotePlaying, localPlaying]) => {
+      setVideoPlaying({ remote: remotePlaying, local: localPlaying });
+    });
+  }, [incomingOffer, localStream, remoteStream]);
 
   useEffect(() => {
-    if (remoteVideoRef.current) {
-      remoteVideoRef.current.srcObject = remoteStream;
+    const audio = remoteAudioRef.current;
+    if (!audio) {
+      return;
     }
-    if (remoteAudioRef.current) {
-      remoteAudioRef.current.srcObject = remoteStream;
+    audio.srcObject = remoteStream;
+    if (!remoteStream) {
+      setAudioPlaybackBlocked(false);
+      return;
     }
-  }, [remoteStream]);
 
-  useEffect(() => {
-    if (localVideoRef.current) {
-      localVideoRef.current.srcObject = localStream;
+    audio.play().then(
+      () => setAudioPlaybackBlocked(false),
+      (error) => {
+        if (error?.name === "NotAllowedError") {
+          setAudioPlaybackBlocked(true);
+        } else {
+          console.error("Could not play call audio:", error);
+        }
+      },
+    );
+  }, [incomingOffer, remoteStream]);
+
+  const resumeVideoPlayback = useCallback(() => {
+    Promise.all(
+      [
+        [remoteVideoRef.current, remoteStream],
+        [localVideoRef.current, localStream],
+      ].map(([video, stream]) => {
+        if (video && stream && video.srcObject !== stream) {
+          video.srcObject = stream;
+        }
+        return video?.play().then(
+          () => true,
+          (error) => {
+            console.error("Could not play call video:", error);
+            return false;
+          },
+        ) ?? Promise.resolve(!stream);
+      }),
+    ).then(([remotePlaying, localPlaying]) => {
+      setVideoPlaying({
+        remote: Boolean(remoteStream) && remotePlaying,
+        local: Boolean(localStream) && localPlaying,
+      });
+    });
+  }, [localStream, remoteStream]);
+
+  const enableAudioPlayback = useCallback(() => {
+    const audio = remoteAudioRef.current;
+    if (!audio) {
+      return;
     }
-  }, [localStream]);
+    audio.play().then(
+      () => setAudioPlaybackBlocked(false),
+      (error) => {
+        console.error("Could not play call audio:", error);
+        setAudioPlaybackBlocked(true);
+      },
+    );
+  }, []);
 
   const handleAnswer = async () => {
     try {
@@ -46,6 +155,9 @@ const CallOverlay = ({
   };
 
   const title = callMediaType === "audio" ? "Audio call" : "Video call";
+  const needsVideoResume =
+    (hasRemoteVideo && !videoPlaying.remote) ||
+    (hasLocalVideo && !videoPlaying.local);
 
   if (incomingOffer) {
     return (
@@ -121,9 +233,9 @@ const CallOverlay = ({
       </header>
 
       <main className="relative flex min-h-0 flex-1 items-center justify-center bg-slate-900">
+        <audio ref={remoteAudioRef} autoPlay />
         {callMediaType === "audio" ? (
           <>
-            <audio ref={remoteAudioRef} autoPlay />
             <div className="flex flex-col items-center gap-4 text-center">
               <div className="flex h-28 w-28 items-center justify-center rounded-full bg-slate-700 text-4xl font-semibold">
                 {(callerName || "W").charAt(0).toUpperCase()}
@@ -133,31 +245,72 @@ const CallOverlay = ({
               </p>
             </div>
           </>
-        ) : remoteStream ? (
-          <video
-            ref={remoteVideoRef}
-            autoPlay
-            playsInline
-            className="h-full w-full object-contain"
-          />
         ) : (
-          <p className="px-6 text-center text-white/70">
-            Waiting for the other person to join...
-          </p>
+          <>
+            <video
+              ref={remoteVideoRef}
+              autoPlay
+              muted
+              playsInline
+              onPlaying={() =>
+                setVideoPlaying((playing) => ({ ...playing, remote: true }))
+              }
+              onPause={() =>
+                setVideoPlaying((playing) => ({ ...playing, remote: false }))
+              }
+              className="h-full w-full object-contain"
+            />
+            {!hasRemoteVideo && (
+              <p className="absolute inset-x-4 top-1/2 -translate-y-1/2 rounded-xl bg-black/65 px-5 py-4 text-center text-white/90">
+                Waiting for the other person&apos;s video track...
+              </p>
+            )}
+            {needsVideoResume && (
+              <button
+                type="button"
+                onClick={resumeVideoPlayback}
+                className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-xl bg-primary-600 px-5 py-3 font-medium text-white shadow-lg"
+              >
+                Resume video
+              </button>
+            )}
+          </>
         )}
 
-        {callMediaType === "video" && localStream && (
-          <video
-            ref={localVideoRef}
-            autoPlay
-            muted
-            playsInline
-            className="absolute bottom-24 right-5 z-10 h-36 w-28 rounded-xl border border-white/30 bg-slate-800 object-cover shadow-xl sm:bottom-8 sm:right-8 sm:h-52 sm:w-40"
-          />
+        {callMediaType === "video" && (
+          <>
+            <video
+              ref={localVideoRef}
+              autoPlay
+              muted
+              playsInline
+              onPlaying={() =>
+                setVideoPlaying((playing) => ({ ...playing, local: true }))
+              }
+              onPause={() =>
+                setVideoPlaying((playing) => ({ ...playing, local: false }))
+              }
+              className="absolute bottom-24 right-5 z-10 h-36 w-28 rounded-xl border border-white/30 bg-slate-800 object-cover shadow-xl sm:bottom-8 sm:right-8 sm:h-52 sm:w-40"
+            />
+            {!hasLocalVideo && localStream && (
+              <p className="absolute bottom-64 right-5 z-10 max-w-40 rounded bg-black/70 px-2 py-1 text-xs text-white sm:bottom-64 sm:right-8">
+                No local video track
+              </p>
+            )}
+          </>
         )}
       </main>
 
       <footer className="flex items-center justify-center gap-3 bg-slate-950 px-4 py-6">
+        {audioPlaybackBlocked && (
+          <button
+            type="button"
+            onClick={enableAudioPlayback}
+            className="rounded-full bg-primary-600 px-4 py-3 font-medium transition hover:bg-primary-700"
+          >
+            Tap to enable audio
+          </button>
+        )}
         <button
           type="button"
           onClick={toggleMute}

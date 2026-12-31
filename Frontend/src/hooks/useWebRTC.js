@@ -91,6 +91,13 @@ export const useWebRTC = (socketRef, isConnected) => {
 
     const peer = new RTCPeerConnection(ICE_SERVERS);
     peer.ontrack = (event) => {
+      const [eventStream] = event.streams;
+      if (eventStream) {
+        remoteStreamRef.current = eventStream;
+        setRemoteStream(new MediaStream(eventStream.getTracks()));
+        return;
+      }
+
       const stream = remoteStreamRef.current ?? new MediaStream();
       if (!stream.getTracks().some((track) => track.id === event.track.id)) {
         stream.addTrack(event.track);
@@ -135,22 +142,7 @@ export const useWebRTC = (socketRef, isConnected) => {
     setLocalStream(stream);
     setIsMuted(false);
     setIsCameraEnabled(mediaType === "video");
-    stream.getTracks().forEach((track) => {
-      peer.addTrack(track, stream);
-      const transceiver = peer
-        .getTransceivers()
-        .find((item) => item.sender.track?.id === track.id);
-
-      if (!transceiver) {
-        throw new Error(`Failed to negotiate the local ${track.kind} track.`);
-      }
-      if (
-        transceiver.direction === "recvonly" ||
-        transceiver.direction === "inactive"
-      ) {
-        transceiver.direction = "sendrecv";
-      }
-    });
+    stream.getTracks().forEach((track) => peer.addTrack(track, stream));
     return stream;
   }, []);
 
@@ -287,10 +279,7 @@ export const useWebRTC = (socketRef, isConnected) => {
       try {
         const peer = ensurePeerConnection();
         await addLocalMedia(peer, mediaType);
-        const offer = await peer.createOffer({
-          offerToReceiveAudio: true,
-          offerToReceiveVideo: mediaType === "video",
-        });
+        const offer = await peer.createOffer();
         await peer.setLocalDescription(offer);
         if (
           !sendSignal({
