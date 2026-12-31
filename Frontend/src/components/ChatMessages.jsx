@@ -16,6 +16,7 @@ import {
   IoSendOutline,
   IoChatbubbleEllipsesOutline,
   IoArrowBack,
+  IoCloseOutline,
 } from "react-icons/io5";
 
 const ChatMessages = ({
@@ -35,6 +36,7 @@ const ChatMessages = ({
   const [message, setMessage] = useState(""); // New message input
   const [loading, setLoading] = useState(true);
   const [chatInfo, setChatInfo] = useState(null);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false); // For pagination loading state
   const [shouldScrollToBottom, setShouldScrollToBottom] = useState(true); // To track if we should auto-scroll to bottom
 
@@ -154,6 +156,19 @@ const ChatMessages = ({
     fetchChatInfo();
     fetchMessages();
   }, [fetchChatInfo, fetchMessages]);
+
+  useEffect(() => {
+    if (!isProfileOpen) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setIsProfileOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isProfileOpen]);
 
   useEffect(() => {
     return () => sendTypingStatus(chatId, false);
@@ -284,8 +299,20 @@ const ChatMessages = ({
           <Avatar name={otherParticipant?.username} />
 
           <div className="min-w-0 flex-1">
-            <h1 className="text-lg font-semibold text-text-primary dark:text-dark-text-primary truncate">
-              {otherParticipant?.username || `Chat ${chatId}`}
+            <h1 className="truncate text-lg font-semibold text-text-primary dark:text-dark-text-primary">
+              {otherParticipant ? (
+                <button
+                  type="button"
+                  onClick={() => setIsProfileOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-label={`View ${otherParticipant.username}'s profile`}
+                  className="max-w-full truncate text-left hover:text-primary-600 focus-visible:underline dark:hover:text-primary-400"
+                >
+                  {otherParticipant.username}
+                </button>
+              ) : (
+                `Chat ${chatId}`
+              )}
             </h1>
             <div className="flex items-center space-x-2">
               <div
@@ -300,6 +327,52 @@ const ChatMessages = ({
           </div>
         </div>
       </div>
+
+      {isProfileOpen && otherParticipant && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <button
+            type="button"
+            aria-label="Close profile"
+            onClick={() => setIsProfileOpen(false)}
+            className="absolute inset-0 bg-black/40"
+          />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="chat-profile-name"
+            className="relative w-full max-w-sm rounded-2xl border border-neutral-bg-300 bg-neutral-bg-50 p-6 shadow-2xl dark:border-dark-bg-300 dark:bg-dark-bg-100"
+          >
+            <button
+              type="button"
+              onClick={() => setIsProfileOpen(false)}
+              aria-label="Close profile"
+              className="absolute right-3 top-3 rounded-full p-2 text-text-secondary hover:bg-neutral-bg-200 dark:text-dark-text-secondary dark:hover:bg-dark-bg-200"
+            >
+              <IoCloseOutline className="h-5 w-5" />
+            </button>
+            <div className="flex flex-col items-center pt-3 text-center">
+              <Avatar
+                name={otherParticipant.username}
+                style="h-20 w-20 text-3xl"
+              />
+              <h2
+                id="chat-profile-name"
+                className="mt-4 break-all text-xl font-semibold text-text-primary dark:text-dark-text-primary"
+              >
+                {otherParticipant.username}
+              </h2>
+            </div>
+            <div className="mt-6 border-t border-neutral-bg-300 pt-4 dark:border-dark-bg-300">
+              <p className="text-xs font-medium uppercase tracking-wide text-text-tertiary dark:text-dark-text-tertiary">
+                Status
+              </p>
+              <p className="mt-1 text-sm text-text-primary dark:text-dark-text-primary">
+                {getPresenceLabel(otherPresence)}
+              </p>
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* Pagination Area */}
       {/* <button className="bg-primary-500 text-white px-4 py-2 rounded w-fit mx-auto" onClick={loadMoreMessages}>Load More</button> */}
