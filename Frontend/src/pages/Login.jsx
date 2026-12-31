@@ -5,7 +5,7 @@ import { useState } from "react";
 import api from "../api";
 import { useUser } from "../context/userContext";
 import FieldError from "../components/FieldError";
-import { IoPersonOutline, IoLockClosedOutline, IoChatbubbleEllipsesOutline } from "react-icons/io5";
+import { IoPersonOutline, IoLockClosedOutline } from "react-icons/io5";
 import { MdMarkChatRead } from "react-icons/md";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { FaLock } from "react-icons/fa";
@@ -19,17 +19,22 @@ const Login = () => {
   const navigate = useNavigate();
   const { loginUser } = useUser();
 
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm();
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm();
 
-	const onLogin = async (data) => {
-		try {
-			const response = await api.post("/token/", data, { skipAuth: true });
-			// Use the centralized login function
-			await loginUser(response.data);
-			navigate("/");
-		} catch (error) {
+  const onLogin = async (data) => {
+    try {
+      const response = await api.post("/token/", data, { skipAuth: true });
+      // Use the centralized login function
+      await loginUser(response.data);
+      navigate("/");
+    } catch (error) {
       console.log("ERROR: ", error);
-      
+
       if (error.code && error.code === "ERR_NETWORK") {
         setError("root", { message: "Network error, please try again later." });
       }
@@ -45,15 +50,17 @@ const Login = () => {
         // If it's field errors
         Object.entries(data).forEach(([field, message]) => {
           if (field === "username" || field === "password") {
-            setError(field, { message: Array.isArray(message) ? message[0] : message });
+            setError(field, {
+              message: Array.isArray(message) ? message[0] : message,
+            });
           }
         });
       }
-		}
-	};
+    }
+  };
 
-	return (
-    <div className="min-h-screen bg-gradient-to-br from-neutral-bg-100 to-neutral-bg-300 dark:from-dark-bg-50 dark:to-dark-bg-100 flex items-center justify-center p-4">
+  return (
+    <div className="min-h-screen bg-linear-to-br from-neutral-bg-100 to-neutral-bg-300 dark:from-dark-bg-50 dark:to-dark-bg-100 flex items-center justify-center p-4">
       {/* Dark Mode Toggle */}
       <div className="fixed top-6 right-6">
         <ThemeToggleButton />
@@ -62,7 +69,7 @@ const Login = () => {
       <div className="w-full max-w-6xl mx-auto">
         <div className="grid lg:grid-cols-2 gap-0 bg-neutral-bg-100 dark:bg-dark-bg-100 rounded-2xl shadow-2xl overflow-hidden border border-neutral-bg-300 dark:border-dark-bg-300">
           {/* Left Panel - Branding */}
-          <div className="hidden lg:flex flex-col justify-center items-center bg-gradient-to-r from-primary-400 to-primary-700 p-12 relative overflow-hidden">
+          <div className="hidden lg:flex flex-col justify-center items-center bg-linear-to-r from-primary-400 to-primary-700 p-12 relative overflow-hidden">
             {/* Background Pattern */}
             <div className="absolute inset-0 opacity-10">
               <div className="absolute top-10 left-10 w-32 h-32 rounded-full bg-white"></div>
@@ -71,7 +78,11 @@ const Login = () => {
             </div>
 
             <div className="relative z-10 text-center">
-              <img src={logowithname_white} alt="WaveLine" className="mx-auto mb-4 mr-2" />
+              <img
+                src={logowithname_white}
+                alt="WaveLine"
+                className="mx-auto mb-4 mr-2"
+              />
               {/* <div className="flex items-center justify-center mb-6">
                 <IoChatbubbleEllipsesOutline className="w-16 h-16 text-white mr-4" />
                 <h1 className="text-5xl font-bold text-white">WaveLine</h1>
@@ -191,7 +202,7 @@ const Login = () => {
                 className={`w-full py-3 px-4 mt-4 border border-transparent rounded-xl shadow-lg text-white font-medium transition-all duration-200 ${
                   isSubmitting
                     ? "bg-primary-400 cursor-not-allowed"
-                    : "bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 focus:ring-4 focus:ring-primary-200 transform hover:scale-[1.02] active:scale-[0.98]"
+                    : "bg-linear-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 focus:ring-4 focus:ring-primary-200 transform hover:scale-[1.02] active:scale-[0.98]"
                 }`}
               >
                 {isSubmitting ? (

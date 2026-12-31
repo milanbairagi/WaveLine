@@ -37,7 +37,7 @@ const MainLayout = () => {
     typingUsers,
     sendTypingStatus,
   } = useWebSocket(`${socketURL}/chats/message/`);
-  
+
   // Chats Lists
   const [chats, setChats] = useState([]);
   const [loadingChats, setLoadingChats] = useState(true);
@@ -99,17 +99,22 @@ const MainLayout = () => {
         connect(token);
       }
     }
-  
+
     return () => {
-      disconnect()
+      disconnect();
     };
   }, [user?.id, connect, disconnect]);
-  
+
   // Handle incoming messages from WebSocket
   useEffect(() => {
     if (messages.length > 0) {
-      if (messages.some((message) => !chats.some((chat) => chat.id === message.chat))) {
-        api.get("/chats/")
+      if (
+        messages.some(
+          (message) => !chats.some((chat) => chat.id === message.chat),
+        )
+      ) {
+        api
+          .get("/chats/")
           .then((response) => setChats(response.data))
           .catch((error) => console.error("Error refreshing chats:", error));
       }
@@ -146,10 +151,10 @@ const MainLayout = () => {
                 last_message: {
                   ...chat.last_message,
                   status: "seen",
-                }
+                },
               }
-            : chat
-        )
+            : chat,
+        ),
       );
     }
   }, [wsCurrentChatMessages, chatId]);
@@ -184,9 +189,8 @@ const MainLayout = () => {
     }
   };
 
-  
   return (
-    <div className="flex-col h-dvh bg-gradient-to-br from-neutral-bg-100 to-neutral-bg-300 dark:from-dark-bg-50 dark:to-dark-bg-100 flex">
+    <div className="flex-col h-dvh bg-linear-to-br from-neutral-bg-100 to-neutral-bg-300 dark:from-dark-bg-50 dark:to-dark-bg-100 flex">
       {/* <div> */}
       {/*   {isConnected ? "Connected to WebSocket" : "Disconnected from WebSocket"} */}
       {/* </div> */}
@@ -257,7 +261,7 @@ const MainLayout = () => {
           {!chatId ? (
             <div className="flex-1 justify-center flex items-center">
               <div className="text-center">
-                <div className="mb-6 w-20 h-20 bg-gradient-to-br rounded-full justify-center mx-auto from-primary-100 to-primary-200 dark:from-dark-bg-200 dark:to-dark-bg-300 flex items-center">
+                <div className="mb-6 w-20 h-20 bg-linear-to-br rounded-full justify-center mx-auto from-primary-100 to-primary-200 dark:from-dark-bg-200 dark:to-dark-bg-300 flex items-center">
                   <Logo className="mt-1 w-14 mr-2" />
                 </div>
                 <h3 className="mb-2 text-xl font-semibold text-text-primary dark:text-dark-text-primary">
@@ -269,7 +273,19 @@ const MainLayout = () => {
               </div>
             </div>
           ) : (
-            <ChatMessages chatId={chatId} sendMessage={sendMessage} isConnected={isConnected} wsMessages={wsCurrentChatMessages} clearWsMessage={clearWsCurrentChatMessages} seenMessageIds={seenMessageIds} setSeenMessageIds={setSeenMessageIds} sendSeenMessageFlag={sendSeenMessageFlag} presence={presence} typingUsers={typingUsers} sendTypingStatus={sendTypingStatus} />
+            <ChatMessages
+              chatId={chatId}
+              sendMessage={sendMessage}
+              isConnected={isConnected}
+              wsMessages={wsCurrentChatMessages}
+              clearWsMessage={clearWsCurrentChatMessages}
+              seenMessageIds={seenMessageIds}
+              setSeenMessageIds={setSeenMessageIds}
+              sendSeenMessageFlag={sendSeenMessageFlag}
+              presence={presence}
+              typingUsers={typingUsers}
+              sendTypingStatus={sendTypingStatus}
+            />
           )}
         </main>
       </div>

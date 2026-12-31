@@ -18,7 +18,7 @@ import {
   IoArrowBack,
 } from "react-icons/io5";
 
-const ChatMessages = ({ 
+const ChatMessages = ({
   chatId,
   sendMessage,
   isConnected,
@@ -30,7 +30,7 @@ const ChatMessages = ({
   presence = [],
   typingUsers = [],
   sendTypingStatus,
- }) => {
+}) => {
   const [chatMessages, setChatMessages] = useState([]); // All chat messages
   const [message, setMessage] = useState(""); // New message input
   const [loading, setLoading] = useState(true);
@@ -107,8 +107,6 @@ const ChatMessages = ({
       setIsLoadingMore(false);
     }
   }, [isLoadingMore]);
-
-
 
   // Process incoming WebSocket messages
   useEffect(() => {
@@ -246,8 +244,9 @@ const ChatMessages = ({
   const otherParticipant = chatInfo?.participants_detail?.find(
     (p) => p.id !== user.id,
   );
-  const otherPresence = presence.find((entry) => entry.user_id === otherParticipant?.id)
-    || otherParticipant;
+  const otherPresence =
+    presence.find((entry) => entry.user_id === otherParticipant?.id) ||
+    otherParticipant;
   const isOtherParticipantTyping = typingUsers.some(
     (entry) =>
       Number(entry.chat_id) === Number(chatId) &&
@@ -308,7 +307,7 @@ const ChatMessages = ({
       {/* Messages Area */}
       <div
         ref={messagesContainerRef}
-        className="flex-1 overflow-y-scroll p-4 space-y-4 bg-gradient-to-br from-neutral-bg-200 to-neutral-bg-300 dark:from-dark-bg-200 dark:to-dark-bg-300"
+        className="flex-1 overflow-y-scroll p-4 space-y-4 bg-linear-to-br from-neutral-bg-200 to-neutral-bg-300 dark:from-dark-bg-200 dark:to-dark-bg-300"
       >
         <div ref={messagesStartRef} className="w-full h-10"></div>
         {isLoadingMore && (
@@ -318,7 +317,7 @@ const ChatMessages = ({
         )}
         {chatMessages.length === 0 ? (
           <div className="text-center py-12">
-            <div className="w-16 h-16 bg-gradient-to-br from-primary-100 to-primary-200 dark:from-dark-bg-100 dark:to-dark-bg-200 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="w-16 h-16 bg-linear-to-br from-primary-100 to-primary-200 dark:from-dark-bg-100 dark:to-dark-bg-200 rounded-full flex items-center justify-center mx-auto mb-4">
               <IoChatbubbleEllipsesOutline className="w-8 h-8 text-primary-500" />
             </div>
             <p className="text-text-secondary dark:text-dark-text-secondary">
@@ -363,10 +362,11 @@ const ChatMessages = ({
           <button
             type="submit"
             disabled={!message.trim() || !isConnected}
-            className={`p-3 rounded-2xl transition-all duration-200 ${message.trim() && isConnected
-              ? "bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white shadow-lg hover:shadow-xl transform hover:scale-[1.02]"
-              : "bg-neutral-bg-300 dark:bg-dark-bg-300 text-text-tertiary dark:text-dark-text-tertiary cursor-not-allowed"
-              }`}
+            className={`p-3 rounded-2xl transition-all duration-200 ${
+              message.trim() && isConnected
+                ? "bg-linear-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white shadow-lg hover:shadow-xl transform hover:scale-[1.02]"
+                : "bg-neutral-bg-300 dark:bg-dark-bg-300 text-text-tertiary dark:text-dark-text-tertiary cursor-not-allowed"
+            }`}
           >
             <IoSendOutline className="w-5 h-5" />
           </button>

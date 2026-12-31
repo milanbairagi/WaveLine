@@ -3,27 +3,32 @@ import { useUser } from "../context/userContext";
 import Avatar from "./Avatar";
 import { getPresenceLabel } from "../utils/presence";
 
-
 const ChatCard = ({ chat, presence = [] }) => {
   const { user } = useUser();
   const navigate = useNavigate();
 
   const handleChatClick = () => {
     navigate(`/chat/${chat.id}`);
-  }
+  };
 
-  const otherParticipant = chat.participants_detail[0].id === user.id
-    ? chat.participants_detail[1]
-    : chat.participants_detail[0];
-  const otherPresence = presence.find((entry) => entry.user_id === otherParticipant.id)
-    || otherParticipant;
+  const otherParticipant =
+    chat.participants_detail[0].id === user.id
+      ? chat.participants_detail[1]
+      : chat.participants_detail[0];
+  const otherPresence =
+    presence.find((entry) => entry.user_id === otherParticipant.id) ||
+    otherParticipant;
 
   const isLastMessageSeen = () => {
-    if (chat?.last_message?.sender === user.id || chat?.last_message?.sender !== user.id && chat?.last_message?.status === 'seen') {
+    if (
+      chat?.last_message?.sender === user.id ||
+      (chat?.last_message?.sender !== user.id &&
+        chat?.last_message?.status === "seen")
+    ) {
       return true; // Message is seen
     }
     return false; // Message is unseen
-  }
+  };
 
   return (
     <div
@@ -36,7 +41,9 @@ const ChatCard = ({ chat, presence = [] }) => {
           <Avatar name={otherParticipant?.username} style={"w-12 h-12"} />
           <div
             className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-neutral-bg-100 dark:border-dark-bg-100 ${
-              otherPresence.is_online ? "bg-secondary-500" : "bg-text-tertiary dark:bg-dark-text-tertiary"
+              otherPresence.is_online
+                ? "bg-secondary-500"
+                : "bg-text-tertiary dark:bg-dark-text-tertiary"
             }`}
           />
         </div>
@@ -49,16 +56,17 @@ const ChatCard = ({ chat, presence = [] }) => {
           <p className="text-xs text-text-secondary dark:text-dark-text-secondary truncate">
             {getPresenceLabel(otherPresence)}
           </p>
-          <p className={`text-sm mt-1 truncate
-            ${isLastMessageSeen()
-              ? 'font-normal text-gray-500 dark:text-gray-400'  // seen message style
-              : 'font-semibold text-primary-600 dark:text-primary-400'  // unseen message style
-            }`
-          }>
+          <p
+            className={`text-sm mt-1 truncate
+            ${
+              isLastMessageSeen()
+                ? "font-normal text-gray-500 dark:text-gray-400" // seen message style
+                : "font-semibold text-primary-600 dark:text-primary-400" // unseen message style
+            }`}
+          >
             {chat.last_message
               ? chat.last_message.content
-              : "No messages yet. Say hi!"
-            }
+              : "No messages yet. Say hi!"}
           </p>
         </div>
       </div>

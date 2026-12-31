@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
-const ClickAwayListener = ({children, onClickAway}) => {
+const ClickAwayListener = ({ children, onClickAway }) => {
   const ref = useRef();
 
   useEffect(() => {
