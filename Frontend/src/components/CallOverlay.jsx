@@ -34,10 +34,6 @@ const CallOverlay = ({
   const remoteAudioRef = useRef(null);
   const localVideoRef = useRef(null);
   const [audioPlaybackBlocked, setAudioPlaybackBlocked] = useState(false);
-  const [videoPlaying, setVideoPlaying] = useState({
-    remote: false,
-    local: false,
-  });
   const hasRemoteVideo = remoteStream?.getVideoTracks().some(
     (track) => track.readyState === "live",
   );
@@ -56,32 +52,25 @@ const CallOverlay = ({
     }
 
     const playVideo = async (video, stream) => {
-      if (!stream) {
-        return true;
-      }
-      if (!video) {
-        return false;
+      if (!stream || !video) {
+        return;
       }
       try {
         if (video.srcObject !== stream) {
           video.srcObject = stream;
         }
         await video.play();
-        return true;
       } catch (error) {
         if (error?.name !== "NotAllowedError") {
           console.error("Could not play call video:", error);
         }
-        return false;
       }
     };
 
-    Promise.all([
+    void Promise.all([
       playVideo(remoteVideo, remoteStream),
       playVideo(localVideo, localStream),
-    ]).then(([remotePlaying, localPlaying]) => {
-      setVideoPlaying({ remote: remotePlaying, local: localPlaying });
-    });
+    ]);
   }, [incomingOffer, localStream, remoteStream]);
 
   useEffect(() => {
@@ -107,31 +96,6 @@ const CallOverlay = ({
     );
   }, [incomingOffer, remoteStream]);
 
-  const resumeVideoPlayback = useCallback(() => {
-    Promise.all(
-      [
-        [remoteVideoRef.current, remoteStream],
-        [localVideoRef.current, localStream],
-      ].map(([video, stream]) => {
-        if (video && stream && video.srcObject !== stream) {
-          video.srcObject = stream;
-        }
-        return video?.play().then(
-          () => true,
-          (error) => {
-            console.error("Could not play call video:", error);
-            return false;
-          },
-        ) ?? Promise.resolve(!stream);
-      }),
-    ).then(([remotePlaying, localPlaying]) => {
-      setVideoPlaying({
-        remote: Boolean(remoteStream) && remotePlaying,
-        local: Boolean(localStream) && localPlaying,
-      });
-    });
-  }, [localStream, remoteStream]);
-
   const enableAudioPlayback = useCallback(() => {
     const audio = remoteAudioRef.current;
     if (!audio) {
@@ -155,9 +119,6 @@ const CallOverlay = ({
   };
 
   const title = callMediaType === "audio" ? "Audio call" : "Video call";
-  const needsVideoResume =
-    (hasRemoteVideo && !videoPlaying.remote) ||
-    (hasLocalVideo && !videoPlaying.local);
 
   if (incomingOffer) {
     return (
@@ -252,27 +213,12 @@ const CallOverlay = ({
               autoPlay
               muted
               playsInline
-              onPlaying={() =>
-                setVideoPlaying((playing) => ({ ...playing, remote: true }))
-              }
-              onPause={() =>
-                setVideoPlaying((playing) => ({ ...playing, remote: false }))
-              }
               className="h-full w-full object-contain"
             />
             {!hasRemoteVideo && (
               <p className="absolute inset-x-4 top-1/2 -translate-y-1/2 rounded-xl bg-black/65 px-5 py-4 text-center text-white/90">
                 Waiting for the other person&apos;s video track...
               </p>
-            )}
-            {needsVideoResume && (
-              <button
-                type="button"
-                onClick={resumeVideoPlayback}
-                className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-xl bg-primary-600 px-5 py-3 font-medium text-white shadow-lg"
-              >
-                Resume video
-              </button>
             )}
           </>
         )}
@@ -284,12 +230,6 @@ const CallOverlay = ({
               autoPlay
               muted
               playsInline
-              onPlaying={() =>
-                setVideoPlaying((playing) => ({ ...playing, local: true }))
-              }
-              onPause={() =>
-                setVideoPlaying((playing) => ({ ...playing, local: false }))
-              }
               className="absolute bottom-24 right-5 z-10 h-36 w-28 rounded-xl border border-white/30 bg-slate-800 object-cover shadow-xl sm:bottom-8 sm:right-8 sm:h-52 sm:w-40"
             />
             {!hasLocalVideo && localStream && (
