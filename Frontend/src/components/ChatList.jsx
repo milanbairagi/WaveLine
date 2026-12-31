@@ -3,7 +3,7 @@ import { IoChatbubbleEllipsesOutline, IoAddOutline } from "react-icons/io5";
 import Logo from "../assets/Logo.svg?react";
 
 
-const ChatList = ({chats, loading}) => {
+const ChatList = ({chats, loading, presence}) => {
 
   if (loading) {
     return (
@@ -35,7 +35,7 @@ const ChatList = ({chats, loading}) => {
         {chats.length > 0 ? (
           <div className="space-y-0">
             {chats.map(chat => (
-              <ChatCard key={chat.id} chat={chat} />
+              <ChatCard key={chat.id} chat={chat} presence={presence} />
             ))}
           </div>
         ) : (

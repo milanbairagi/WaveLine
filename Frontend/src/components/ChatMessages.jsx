@@ -11,6 +11,7 @@ import { useUser } from "../context/userContext";
 import { ACCESS_TOKEN } from "../constants";
 import ChatMessage from "./ChatMessage";
 import Avatar from "./Avatar";
+import { getPresenceLabel } from "../utils/presence";
 import {
   IoSendOutline,
   IoChatbubbleEllipsesOutline,
@@ -26,6 +27,9 @@ const ChatMessages = ({
   seenMessageIds,
   setSeenMessageIds,
   sendSeenMessageFlag,
+  presence = [],
+  typingUsers = [],
+  sendTypingStatus,
  }) => {
   const [chatMessages, setChatMessages] = useState([]); // All chat messages
   const [message, setMessage] = useState(""); // New message input
@@ -119,6 +123,7 @@ const ChatMessages = ({
     event.preventDefault();
     if (message.trim() && isConnected) {
       sendMessage(chatId, message.trim());
+      sendTypingStatus(chatId, false);
       setMessage("");
     }
   };
@@ -151,6 +156,10 @@ const ChatMessages = ({
     fetchChatInfo();
     fetchMessages();
   }, [fetchChatInfo, fetchMessages]);
+
+  useEffect(() => {
+    return () => sendTypingStatus(chatId, false);
+  }, [chatId, sendTypingStatus]);
 
   // Infinite scroll using IntersectionObserver
   useEffect(() => {
@@ -237,6 +246,29 @@ const ChatMessages = ({
   const otherParticipant = chatInfo?.participants_detail?.find(
     (p) => p.id !== user.id,
   );
+  const otherPresence = presence.find((entry) => entry.user_id === otherParticipant?.id)
+    || otherParticipant;
+  const isOtherParticipantTyping = typingUsers.some(
+    (entry) =>
+      Number(entry.chat_id) === Number(chatId) &&
+      entry.user_id === otherParticipant?.id,
+  );
+
+  const handleMessageChange = (event) => {
+    const nextMessage = event.target.value;
+    setMessage(nextMessage);
+    sendTypingStatus(chatId, Boolean(nextMessage.trim()));
+  };
+
+  const handleMessageFocus = () => {
+    if (message.trim()) {
+      sendTypingStatus(chatId, true);
+    }
+  };
+
+  const handleMessageBlur = () => {
+    sendTypingStatus(chatId, false);
+  };
 
   return (
     <div className="flex-1 flex flex-col h-full">
@@ -258,10 +290,12 @@ const ChatMessages = ({
             </h1>
             <div className="flex items-center space-x-2">
               <div
-                className={`w-2 h-2 rounded-full ${isConnected ? "bg-secondary-500" : "bg-text-tertiary dark:bg-dark-text-tertiary"}`}
+                className={`w-2 h-2 rounded-full ${otherPresence?.is_online ? "bg-secondary-500" : "bg-text-tertiary dark:bg-dark-text-tertiary"}`}
               ></div>
               <span className="text-sm text-text-secondary dark:text-dark-text-secondary">
-                {isConnected ? "Connected" : "Disconnected"}
+                {isOtherParticipantTyping
+                  ? "Typing..."
+                  : getPresenceLabel(otherPresence)}
               </span>
             </div>
           </div>
@@ -319,7 +353,9 @@ const ChatMessages = ({
               type="text"
               placeholder="Type your message..."
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={handleMessageChange}
+              onFocus={handleMessageFocus}
+              onBlur={handleMessageBlur}
               className="w-full px-4 py-3 pr-12 border border-neutral-bg-300 dark:border-dark-bg-300 rounded-2xl bg-neutral-bg-100 dark:bg-dark-bg-200 text-text-primary dark:text-dark-text-primary placeholder-text-tertiary dark:placeholder-dark-text-tertiary focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 resize-none"
               disabled={!isConnected}
             />

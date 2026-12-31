@@ -4,6 +4,8 @@ export const useWebSocket = (url) => {
   const [isConnected, setIsConnected] = useState(false);
   const [messages, setMessages] = useState([]);
   const [seenMessageIds, setSeenMessageIds] = useState([]);
+  const [presence, setPresence] = useState([]);
+  const [typingUsers, setTypingUsers] = useState([]);
   const socketRef = useRef(null);
 
   const disconnect = useCallback(() => {
@@ -12,6 +14,7 @@ export const useWebSocket = (url) => {
       socketRef.current = null;
       setIsConnected(false);
     }
+    setTypingUsers([]);
   }, []);
 
   const connect = useCallback ((token) => {
@@ -49,8 +52,28 @@ export const useWebSocket = (url) => {
       } else if (data.type === "error") {
         disconnect();
       } else if (data.type === "authenticated") {
-        // console.log("User authenticated successfully");
-        
+        setPresence(data.presence || []);
+      } else if (data.type === "presence_update") {
+        setPresence((prev) => [
+          ...prev.filter((entry) => entry.user_id !== data.user_id),
+          {
+            user_id: data.user_id,
+            is_online: data.is_online,
+            last_seen: data.last_seen,
+          },
+        ]);
+      } else if (data.type === "typing") {
+        const chatId = Number(data.chat_id);
+
+        setTypingUsers((prev) => {
+          const withoutUser = prev.filter(
+            (entry) =>
+              entry.chat_id !== chatId || entry.user_id !== data.user_id,
+          );
+          return data.is_typing
+            ? [...withoutUser, { chat_id: chatId, user_id: data.user_id }]
+            : withoutUser;
+        });
       }
     };
 
@@ -89,6 +112,16 @@ export const useWebSocket = (url) => {
     }
   }, []);
 
+  const sendTypingStatus = useCallback((chatId, isTyping) => {
+    if (socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(JSON.stringify({
+        type: "typing",
+        chat_id: chatId,
+        is_typing: isTyping,
+      }));
+    }
+  }, []);
+
   useEffect(() => {
     return () => {
       disconnect();
@@ -105,5 +138,8 @@ export const useWebSocket = (url) => {
     seenMessageIds,
     setSeenMessageIds,
     sendSeenMessageFlag,
+    presence,
+    typingUsers,
+    sendTypingStatus,
   };
 };
