@@ -12,7 +12,7 @@ const api = axios.create({
 api.interceptors.request.use(
 	(config) => {
 		const token = localStorage.getItem(ACCESS_TOKEN);
-		if (token) {
+		if (token && !config.skipAuth) {
 			config.headers.Authorization = `Bearer ${token}`;
 		}
 		return config;
@@ -30,7 +30,11 @@ api.interceptors.response.use(
 		const originalRequest = error.config;
 
 		// If the error is a 401 Unauthorized and the request has not been retried yet
-		if (error.response?.status === 401 && !originalRequest._retry) {
+		if (
+			error.response?.status === 401 &&
+			!originalRequest._retry &&
+			!originalRequest.skipAuth
+		) {
 			originalRequest._retry = true;
 			const refreshToken = localStorage.getItem(REFRESH_TOKEN);
 			if (refreshToken) {

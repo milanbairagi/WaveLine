@@ -27,7 +27,7 @@ const Register = () => {
       return;
     }
 		try {
-			const response = await api.post("/accounts/", data);
+			const response = await api.post("/accounts/", data, { skipAuth: true });
 			// Use the centralized login function
 			await loginUser(response.data);
 			navigate("/");

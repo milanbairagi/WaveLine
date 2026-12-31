@@ -23,7 +23,7 @@ const Login = () => {
 
 	const onLogin = async (data) => {
 		try {
-			const response = await api.post("/token/", data);
+			const response = await api.post("/token/", data, { skipAuth: true });
 			// Use the centralized login function
 			await loginUser(response.data);
 			navigate("/");
