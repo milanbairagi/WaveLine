@@ -17,6 +17,8 @@ import {
   IoChatbubbleEllipsesOutline,
   IoArrowBack,
   IoCloseOutline,
+  IoCallOutline,
+  IoVideocamOutline,
 } from "react-icons/io5";
 
 const ChatMessages = ({
@@ -31,6 +33,8 @@ const ChatMessages = ({
   presence = [],
   typingUsers = [],
   sendTypingStatus,
+  startCall,
+  callDisabled,
 }) => {
   const [chatMessages, setChatMessages] = useState([]); // All chat messages
   const [message, setMessage] = useState(""); // New message input
@@ -284,6 +288,14 @@ const ChatMessages = ({
     sendTypingStatus(chatId, false);
   };
 
+  const handleStartCall = async (mediaType) => {
+    try {
+      await startCall(chatId, mediaType);
+    } catch (error) {
+      console.error("Unable to start call:", error);
+    }
+  };
+
   return (
     <div className="flex-1 flex flex-col h-full">
       {/* Chat Header */}
@@ -324,6 +336,28 @@ const ChatMessages = ({
                   : getPresenceLabel(otherPresence)}
               </span>
             </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => void handleStartCall("audio")}
+              disabled={callDisabled}
+              aria-label="Start audio call"
+              title="Audio call"
+              className="rounded-full p-2 text-primary-600 transition hover:bg-neutral-bg-200 disabled:cursor-not-allowed disabled:opacity-40 dark:text-primary-300 dark:hover:bg-dark-bg-200"
+            >
+              <IoCallOutline className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleStartCall("video")}
+              disabled={callDisabled}
+              aria-label="Start video call"
+              title="Video call"
+              className="rounded-full p-2 text-primary-600 transition hover:bg-neutral-bg-200 disabled:cursor-not-allowed disabled:opacity-40 dark:text-primary-300 dark:hover:bg-dark-bg-200"
+            >
+              <IoVideocamOutline className="h-5 w-5" />
+            </button>
           </div>
         </div>
       </div>

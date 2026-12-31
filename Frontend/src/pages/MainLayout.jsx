@@ -10,6 +10,8 @@ import NewChatButton from "../components/buttons/NewChatButton";
 import SearchListDropDown from "../components/SearchListDropDown";
 import ThemeToggleButton from "../components/buttons/ThemeToggleButton";
 import ClickAwayListener from "../components/common/ClickAwayListener";
+import CallOverlay from "../components/CallOverlay";
+import { useWebRTC } from "../hooks/useWebRTC";
 import api from "../api";
 import { IoPersonOutline, IoPersonCircleOutline } from "react-icons/io5";
 import logoWithName from "../assets/logowithname.png";
@@ -36,7 +38,9 @@ const MainLayout = () => {
     presence,
     typingUsers,
     sendTypingStatus,
+    socketRef,
   } = useWebSocket(`${socketURL}/chats/message/`);
+  const call = useWebRTC(socketRef, isConnected);
 
   // Chats Lists
   const [chats, setChats] = useState([]);
@@ -168,6 +172,11 @@ const MainLayout = () => {
     setWsCurrentChatMessages([]);
   };
 
+  const callChat = chats.find((chat) => chat.id === call.activeChatId);
+  const callParticipant = callChat?.participants_detail?.find(
+    (participant) => participant.id !== user?.id,
+  );
+
   // handle user selection in searched users card
   const handleSelectUser = async (user_id) => {
     /* Create a new chat with the selected user */
@@ -192,6 +201,46 @@ const MainLayout = () => {
 
   return (
     <div className="flex-col h-dvh bg-linear-to-br from-neutral-bg-100 to-neutral-bg-300 dark:from-dark-bg-50 dark:to-dark-bg-100 flex">
+      {(call.incomingOffer || call.activeChatId !== null) && (
+        <CallOverlay
+          incomingOffer={call.incomingOffer}
+          callerName={callParticipant?.username}
+          callMediaType={call.callMediaType}
+          callStatus={call.callStatus}
+          callError={call.callError}
+          localStream={call.localStream}
+          remoteStream={call.remoteStream}
+          isMuted={call.isMuted}
+          isCameraEnabled={call.isCameraEnabled}
+          answerCall={call.answerCall}
+          rejectCall={call.rejectCall}
+          endCall={call.endCall}
+          toggleMute={call.toggleMute}
+          toggleCamera={call.toggleCamera}
+          onError={(error) => {
+            console.error("Unable to answer incoming call:", error);
+            call.setCallError(error instanceof Error ? error.message : "Unable to answer the call.");
+          }}
+        />
+      )}
+      {call.callError &&
+        !call.incomingOffer &&
+        call.activeChatId === null && (
+          <div
+            role="alert"
+            className="fixed bottom-4 left-1/2 z-50 flex max-w-lg -translate-x-1/2 items-center gap-4 rounded-xl bg-red-700 px-4 py-3 text-sm text-white shadow-xl"
+          >
+            <span>{call.callError}</span>
+            <button
+              type="button"
+              onClick={() => call.setCallError("")}
+              aria-label="Dismiss call error"
+              className="rounded px-2 py-1 font-semibold hover:bg-white/15"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
       {/* <div> */}
       {/*   {isConnected ? "Connected to WebSocket" : "Disconnected from WebSocket"} */}
       {/* </div> */}
@@ -313,6 +362,8 @@ const MainLayout = () => {
               presence={presence}
               typingUsers={typingUsers}
               sendTypingStatus={sendTypingStatus}
+              startCall={call.startCall}
+              callDisabled={!isConnected || call.activeChatId !== null}
             />
           )}
         </main>

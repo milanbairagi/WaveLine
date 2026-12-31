@@ -149,5 +149,6 @@ export const useWebSocket = (url) => {
     presence,
     typingUsers,
     sendTypingStatus,
+    socketRef,
   };
 };
