@@ -53,7 +53,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
         # self.chat_id = self.scope.get("url_route", {}).get("kwargs", {}).get("chat_id")
 
     async def receive(self, text_data):
-        print(f"Received data: {text_data}")  # Debugging line
         data = json.loads(text_data)
 
         if data.get("type") == "auth":
@@ -86,8 +85,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
                         self.channel_name
                     )
 
-
-                
                 await self.send(json.dumps({"status": "authenticated", "user_id": user_id}))
 
             except (jwt.DecodeError, jwt.ExpiredSignatureError):
