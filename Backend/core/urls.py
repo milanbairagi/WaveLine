@@ -21,10 +21,12 @@ from django.conf import settings
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from accounts.views import CustomTokenObtainPairView
+from core.views import health_check
 
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path("api/health/", health_check, name="health_check"),
     path("api/accounts/", include("accounts.urls")),
     path("api/chats/", include("chats.urls")),
     path("api/token/", CustomTokenObtainPairView.as_view(), name="token_obtain_pair"),

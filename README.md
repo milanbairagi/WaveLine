@@ -161,6 +161,10 @@ The frontend will be available at `http://localhost:5173`
 
 ## API Endpoints
 
+### Health
+
+- `GET /api/health/` - Check whether the backend is available (no authentication required)
+
 ### Authentication
 
 - `POST /api/token/` - Login and get JWT tokens
