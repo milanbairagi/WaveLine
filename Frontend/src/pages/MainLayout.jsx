@@ -105,6 +105,12 @@ const MainLayout = () => {
   // Handle incoming messages from WebSocket
   useEffect(() => {
     if (messages.length > 0) {
+      if (messages.some((message) => !chats.some((chat) => chat.id === message.chat))) {
+        api.get("/chats/")
+          .then((response) => setChats(response.data))
+          .catch((error) => console.error("Error refreshing chats:", error));
+      }
+
       messages.forEach((message) => {
         if (chatId && message.chat === parseInt(chatId)) {
           setWsCurrentChatMessages((prev) => [...prev, message]);
@@ -124,7 +130,7 @@ const MainLayout = () => {
 
       setMessages([]); // Clear messages after processing
     }
-  }, [messages, chatId, setMessages, setChats]);
+  }, [messages, chats, chatId, setMessages, setChats]);
 
   // Change last_message to seen in chat list when user is in the chat and receives a new message
   useEffect(() => {
